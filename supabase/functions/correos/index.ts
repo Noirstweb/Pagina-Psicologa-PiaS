@@ -9,7 +9,7 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const RESEND = Deno.env.get("RESEND_API_KEY");
 const FROM = Deno.env.get("MAIL_FROM") ?? "Agenda Pía Santana <onboarding@resend.dev>";
-const SITE = (Deno.env.get("SITE_URL") ?? "https://example.netlify.app").replace(/\/$/, "");
+const SITE = (Deno.env.get("SITE_URL") ?? "https://pagina-psicologa-pias.netlify.app").replace(/\/$/, "");
 const HORA_RESUMEN = 8;
 const HORA_RECORDATORIO = 16;
 

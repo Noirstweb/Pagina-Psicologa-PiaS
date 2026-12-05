@@ -25,6 +25,6 @@ Sin `RESEND_API_KEY` la función no envía nada y el panel muestra una vista pre
 4. Supabase > Authentication > URL Configuration: poner la URL de Netlify como Site URL.
 5. Crear cuenta en Resend y una API key. Supabase > Edge Functions > Secrets:
    - `RESEND_API_KEY` = la key de Resend
-   - `SITE_URL` = la URL del sitio en Netlify (sin / al final)
+   - `SITE_URL` (opcional) = solo si cambia la URL; por defecto usa https://pagina-psicologa-pias.netlify.app
    - `MAIL_FROM` = `Agenda Pía Santana <agenda@tudominio.cl>` (solo después de verificar el dominio en Resend)
    Mientras el dominio no esté verificado, Resend solo entrega a la dirección dueña de la cuenta.
