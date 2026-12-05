@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Confirmar sesión, Pía Santana Estay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gilda+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<script>try{const t=localStorage.getItem('ps-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+  body{min-height:100vh;display:grid;place-items:center;background:var(--mist);padding:24px 16px}
+  .box{width:100%;max-width:480px;background:var(--card);border-radius:24px;padding:clamp(24px,5vw,40px);box-shadow:0 30px 60px -40px rgba(64,40,63,.45)}
+  .box .brand{display:block;margin-bottom:26px}
+  .box h1{font-size:clamp(30px,6vw,38px);margin-bottom:14px}
+  .when{margin:20px 0 26px;padding:18px 20px;border-radius:16px;background:var(--mist)}
+  .when b{display:block;font:24px "Gilda Display",serif;margin-bottom:2px}
+  .acts{display:grid;gap:10px}
+  .acts .btn{width:100%}
+  .muted{color:var(--soft)}
+</style>
+</head>
+<body>
+<main class="box" aria-live="polite">
+  <a class="brand" href="../">Pía Santana Estay<small>Psicóloga</small></a>
+  <div id="view"><p class="muted">Cargando tu sesión…</p></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script>
+{
+  const CFG = window.PS_CONFIG;
+  const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
+  const q = new URLSearchParams(location.search);
+  const token = q.get('t');
+  const pedida = q.get('a');
+  const view = document.getElementById('view');
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fechaLarga = f => { const [y, m, d] = f.split('-').map(Number); const dt = new Date(y, m - 1, d); return `${DIAS[dt.getDay()]} ${d} de ${MESES[m - 1]}`; };
+  const wa = txt => `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(txt)}`;
+
+  const tarjeta = c => `<div class="when"><b>${esc(fechaLarga(c.fecha))}, ${esc(c.hora)}</b><span class="muted">Sesión ${esc(c.modo.toLowerCase())}</span></div>`;
+
+  const final = (c, titulo, texto, extra = '') => {
+    view.innerHTML = `<h1>${titulo}</h1>${tarjeta(c)}<p>${texto}</p>${extra}`;
+  };
+
+  const mostrar = c => {
+    if (c.estado === 'confirmada') return final(c, 'Sesión confirmada', `Gracias, ${esc(c.nombre)}. Te espero.`,
+      `<button class="btn btn-ghost" id="cambiar" type="button">Necesito cambiar la hora</button>`);
+    if (c.estado === 'cambio_solicitado') return final(c, 'Pediste cambiar la hora',
+      'Pía te contactará para coordinar una nueva hora. Si prefieres, escríbele ahora.',
+      `<div class="acts"><a class="btn btn-main" target="_blank" rel="noopener" href="${wa(`Hola Pía, soy ${c.nombre}. Necesito cambiar mi sesión del ${fechaLarga(c.fecha)} a las ${c.hora}.`)}">Escribir por WhatsApp</a><button class="btn btn-ghost" id="confirmar" type="button">Al final sí puedo asistir</button></div>`);
+    if (['cancelada', 'asistio', 'no_asistio'].includes(c.estado)) return final(c, 'Esta sesión ya no se puede modificar', 'Si necesitas algo, escríbele a Pía por WhatsApp.',
+      `<a class="btn btn-main" target="_blank" rel="noopener" href="${wa('Hola Pía, tengo una consulta sobre mi sesión.')}">Escribir por WhatsApp</a>`);
+    // pendiente: no se cambia nada hasta que la persona aprieta un botón
+    view.innerHTML = `<h1>Hola, ${esc(c.nombre)}</h1><p class="muted">¿Podrás asistir a tu sesión?</p>${tarjeta(c)}
+      <div class="acts">
+        <button class="btn ${pedida === 'cambiar' ? 'btn-ghost' : 'btn-main'}" id="confirmar" type="button">Sí, confirmo mi asistencia</button>
+        <button class="btn ${pedida === 'cambiar' ? 'btn-main' : 'btn-ghost'}" id="cambiar" type="button">Necesito cambiar la hora</button>
+      </div>`;
+  };
+
+  const llamar = async accion => {
+    view.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const { data, error } = await sb.rpc('responder_cita', { p_token: token, p_accion: accion });
+    if (error) {
+      const msg = (error.message || '').includes('YA_PASO') ? 'Esta sesión ya pasó.' : 'No pudimos guardar tu respuesta. Inténtalo de nuevo o escríbele a Pía por WhatsApp.';
+      view.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${msg}</p>`);
+      view.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      return;
+    }
+    mostrar(data[0]);
+  };
+
+  view.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'confirmar') llamar('confirmar');
+    if (b.id === 'cambiar') llamar('cambiar');
+  });
+
+  (async () => {
+    if (!token || !/^[0-9a-f-]{36}$/i.test(token)) {
+      view.innerHTML = '<h1>Enlace no válido</h1><p>Revisa que hayas abierto el enlace completo desde el correo.</p>';
+      return;
+    }
+    const { data, error } = await sb.rpc('responder_cita', { p_token: token, p_accion: null });
+    if (error || !data || !data.length) {
+      view.innerHTML = '<h1>No encontramos tu sesión</h1><p>El enlace puede estar incompleto. Si necesitas ayuda, escríbele a Pía por WhatsApp.</p>';
+      return;
+    }
+    mostrar(data[0]);
+  })();
+}
+</script>
+</body>
+</html>

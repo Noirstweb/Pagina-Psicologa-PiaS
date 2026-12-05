@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel, Pía Santana Estay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gilda+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css">
+<script>try{const t=localStorage.getItem('ps-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+  body{background:var(--mist)}
+  [hidden]{display:none!important}
+  .shell{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 80px}
+  .card{background:var(--card);border-radius:20px;padding:clamp(18px,3vw,28px);border:1px solid var(--line)}
+  .login{max-width:420px;margin:10vh auto 0}
+  .login h1{font-size:34px;margin:0 0 6px}
+  .login form{display:grid;gap:16px;margin-top:24px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:22px}
+  .bar h1{font-size:clamp(28px,4vw,38px);margin-right:auto}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Figtree",sans-serif;cursor:pointer}
+  .tab[aria-selected=true]{background:var(--plum);border-color:var(--plum);color:var(--on-plum)}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .stat b{display:block;font:32px/1.1 "Gilda Display",serif}
+  .stat span{font-size:14px;color:var(--soft)}
+  @media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .day-h{font:22px "Gilda Display",serif;margin:26px 0 10px}
+  .day-h:first-child{margin-top:0}
+  .cita{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px 18px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}
+  .cita .h{font:24px/1.1 "Gilda Display",serif;white-space:nowrap}
+  .cita .n{font-weight:600;font-size:17px}
+  .cita .m{font-size:14px;color:var(--soft)}
+  .cita .c{font-size:14px;margin-top:6px;padding:8px 12px;background:var(--mist);border-radius:10px}
+  .cita .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+  @media(max-width:720px){.cita{grid-template-columns:60px minmax(0,1fr)}.cita .acts{grid-column:1/-1;justify-content:flex-start}}
+  .chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;margin-left:6px;white-space:nowrap;vertical-align:2px}
+  .e-pendiente{background:light-dark(#f4ead8,#4a3b22);color:light-dark(#7a5418,#f0d39a)}
+  .e-confirmada{background:light-dark(#e0eedd,#24402a);color:light-dark(#2f6233,#b7e0b6)}
+  .e-cambio_solicitado{background:light-dark(#f8dfe0,#4d2629);color:light-dark(#9a2f37,#f4b5b9)}
+  .e-cancelada,.e-no_asistio{background:var(--mist);color:var(--soft)}
+  .e-asistio{background:light-dark(#e6e1f3,#352d4d);color:light-dark(#4b3c86,#cdc3f2)}
+  select,input[type=date],input[type=time]{font:16px "Figtree",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+  .sm{min-height:44px;padding:0 16px;font-size:15px}
+  .empty{padding:28px 0;color:var(--soft)}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  @media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+  .stack{display:grid;gap:16px}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media(max-width:860px){.split{grid-template-columns:1fr}}
+  .row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .msg{font-size:15px;margin:0;min-height:1em}
+  .ok{color:light-dark(#2f6233,#b7e0b6)}
+  .card h2{font-size:26px;margin-bottom:6px}
+  .send{display:grid;gap:10px;margin-top:16px}
+  dialog{border:0;border-radius:20px;padding:0;width:min(680px,94vw);background:var(--card);color:var(--ink)}
+  dialog::backdrop{background:rgba(20,10,20,.5)}
+  .dlg-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .dlg-b{padding:16px 20px;max-height:70vh;overflow:auto}
+  .dlg-b iframe{width:100%;height:520px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<section class="shell" id="vLogin" hidden>
+  <div class="card login">
+    <a class="brand" href="../">Pía Santana Estay<small>Panel de agenda</small></a>
+    <form id="fLogin" novalidate>
+      <h1>Ingresar</h1>
+      <label class="field"><span>Correo</span><input type="email" id="lEmail" autocomplete="username" required></label>
+      <label class="field"><span>Contraseña</span><input type="password" id="lPass" autocomplete="current-password" required></label>
+      <p class="err" id="lErr" role="alert"></p>
+      <button class="btn btn-main" type="submit">Ingresar</button>
+      <button class="btn btn-ghost" type="button" id="lForgot">Olvidé mi contraseña</button>
+    </form>
+    <form id="fNewPass" hidden novalidate>
+      <h1>Nueva contraseña</h1>
+      <label class="field"><span>Contraseña nueva (mínimo 8 caracteres)</span><input type="password" id="nPass" autocomplete="new-password" minlength="8" required></label>
+      <p class="err" id="nErr" role="alert"></p>
+      <button class="btn btn-main" type="submit">Guardar contraseña</button>
+    </form>
+  </div>
+</section>
+
+<!-- Panel -->
+<section class="shell" id="vApp" hidden>
+  <div class="bar">
+    <h1 id="hello">Tu agenda</h1>
+    <button class="btn btn-ghost sm" id="refresh" type="button">Actualizar</button>
+    <button class="theme" id="theme" type="button" aria-label="Cambiar entre modo claro y oscuro">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+    </button>
+    <button class="btn btn-ghost sm" id="logout" type="button">Salir</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="hoy" aria-selected="true">Hoy</button>
+    <button class="tab" role="tab" data-tab="semana" aria-selected="false">Próximos 7 días</button>
+    <button class="tab" role="tab" data-tab="nueva" aria-selected="false">Nueva cita</button>
+    <button class="tab" role="tab" data-tab="bloqueos" aria-selected="false">Bloquear horario</button>
+    <button class="tab" role="tab" data-tab="correos" aria-selected="false">Correos</button>
+  </div>
+
+  <div class="card" data-panel="hoy"><div id="listHoy"></div></div>
+  <div class="card" data-panel="semana" hidden><div id="listSemana"></div></div>
+
+  <div class="card" data-panel="nueva" hidden>
+    <h2>Agregar una cita</h2>
+    <p class="note">Para pacientes que agendan por WhatsApp o en persona. También recibirán el recordatorio por correo.</p>
+    <form id="fNueva" class="stack" novalidate>
+      <div class="grid3">
+        <label class="field"><span>Fecha</span><input type="date" id="nFecha" required></label>
+        <label class="field"><span>Hora</span><input type="time" id="nHora" step="3600" value="10:00" required></label>
+        <label class="field"><span>Modalidad</span><select id="nModo"><option>Presencial</option><option>Online</option></select></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>Nombre</span><input type="text" id="nNombre" required></label>
+        <label class="field"><span>Para</span><select id="nPara"><option value="Adulto">Adulto</option><option value="Niño, niña o adolescente">Niño, niña o adolescente</option></select></label>
+        <label class="field"><span>Teléfono</span><input type="tel" id="nTel" placeholder="+56 9" required></label>
+        <label class="field"><span>Correo</span><input type="email" id="nCorreo" required></label>
+      </div>
+      <label class="field"><span>Nota (opcional)</span><textarea id="nNota"></textarea></label>
+      <p class="msg" id="nMsg" role="status"></p>
+      <button class="btn btn-main" type="submit">Guardar cita</button>
+    </form>
+  </div>
+
+  <div data-panel="bloqueos" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>Bloquear horario</h2>
+        <p class="note">Las horas bloqueadas dejan de aparecer en la agenda pública.</p>
+        <form id="fBloq" class="stack" novalidate>
+          <label class="field"><span>Fecha</span><input type="date" id="bFecha" required></label>
+          <label class="check"><input type="checkbox" id="bTodo">Todo el día</label>
+          <div class="grid2" id="bHoras">
+            <label class="field"><span>Desde</span><input type="time" id="bDesde" step="3600" value="09:00"></label>
+            <label class="field"><span>Hasta</span><input type="time" id="bHasta" step="3600" value="13:00"></label>
+          </div>
+          <label class="field"><span>Motivo (opcional, solo lo ves tú)</span><input type="text" id="bMotivo" maxlength="200" placeholder="Ej: trámite, vacaciones"></label>
+          <p class="msg" id="bMsg" role="status"></p>
+          <button class="btn btn-main" type="submit">Bloquear</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Bloqueos próximos</h2>
+        <div id="listBloq"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-panel="correos" hidden>
+    <h2>Correos automáticos</h2>
+    <p>Todos los días a las <b>08:00</b> te llega el resumen de tu agenda. A las <b>16:00</b>, cada paciente de mañana recibe un recordatorio con los botones <i>Confirmo</i> y <i>Necesito cambiar la hora</i>. Su respuesta aparece sola en este panel.</p>
+    <p class="note">Puedes enviarlos ahora para probar:</p>
+    <div class="send">
+      <button class="btn btn-ghost" type="button" data-send="resumen">Enviarme el resumen de hoy</button>
+      <button class="btn btn-ghost" type="button" data-send="recordatorios">Enviar los recordatorios de mañana</button>
+    </div>
+    <p class="msg" id="sMsg" role="status" style="margin-top:14px"></p>
+  </div>
+</section>
+
+<dialog id="dlg">
+  <div class="dlg-h"><b id="dlgT">Vista previa</b><button class="btn btn-ghost sm" type="button" id="dlgClose">Cerrar</button></div>
+  <div class="dlg-b" id="dlgB"></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
