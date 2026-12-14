@@ -76,15 +76,18 @@ async function enviar(to: string[], subject: string, html: string) {
 
 async function resumen(fecha: string, forzar: boolean) {
   if (!forzar) {
+    // Sin key de Resend no se envía nada, así que tampoco se marca como enviado
+    if (!RESEND) return { tipo: "resumen", omitido: "correo no configurado (falta RESEND_API_KEY)" };
     const { error } = await db.from("envios_log").insert({ tipo: "resumen", fecha });
     if (error) return { tipo: "resumen", omitido: "ya enviado hoy" };
   }
   const { data: citas, error } = await db.rpc("citas_del_dia", { p_fecha: fecha });
   if (error) throw error;
   const activas = (citas ?? []).filter((c: any) => c.estado !== "cancelada");
-  const { data: admins } = await db.from("admins").select("email");
-  const to = (admins ?? []).map((a: any) => a.email);
-  if (!to.length) return { tipo: "resumen", omitido: "no hay correo de administradora" };
+  // El resumen de la agenda web va al profesional dueño de esa agenda (Pía)
+  const { data: duenos } = await db.from("profesionales").select("correo").eq("agenda_web", true).eq("activo", true).not("correo", "is", null);
+  const to = (duenos ?? []).map((a: any) => a.correo);
+  if (!to.length) return { tipo: "resumen", omitido: "no hay profesional con agenda web y correo" };
 
   const filas = activas.map((c: any) => `
     <tr>

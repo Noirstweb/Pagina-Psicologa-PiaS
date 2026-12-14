@@ -28,3 +28,11 @@ Sin `RESEND_API_KEY` la función no envía nada y el panel muestra una vista pre
    - `SITE_URL` (opcional) = solo si cambia la URL; por defecto usa https://pagina-psicologa-pias.netlify.app
    - `MAIL_FROM` = `Agenda Pía Santana <agenda@tudominio.cl>` (solo después de verificar el dominio en Resend)
    Mientras el dominio no esté verificado, Resend solo entrega a la dirección dueña de la cuenta.
+
+## Perfiles del panel
+- **Director**: ve y modifica todas las reservas de box, administra boxes y profesionales (y ve la agenda web).
+- **Psicólogo**: ve la grilla de boxes y solo crea, edita o cancela sus propias reservas. En las horas ajenas ve "Ocupado", sin datos del paciente.
+- **Agenda web**: el profesional marcado como dueño de la agenda pública (Pía) gestiona citas, bloqueos y correos; recibe el resumen diario.
+
+Para dar acceso a alguien: un director lo agrega en Boxes > Profesionales con su correo y perfil, y se crea su usuario con ese mismo correo en Supabase > Authentication > Users (Auto confirm user).
+Reglas en `supabase/boxes.sql` y `supabase/perfiles.sql`.

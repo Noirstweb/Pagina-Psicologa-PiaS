@@ -33,18 +33,23 @@
   const mostrarLogin = () => { $('#vApp').hidden = true; $('#vLogin').hidden = false; };
 
   const entrar = async () => {
-    const { data: ok } = await sb.rpc('es_admin');
-    if (ok !== true) {
+    const { data: pf } = await sb.rpc('mi_perfil');
+    const perfil = pf && pf[0];
+    if (!perfil) {
       await sb.auth.signOut();
       mostrarLogin();
       $('#lErr').textContent = 'Esta cuenta no tiene acceso al panel.';
       return;
     }
+    window.PSperfil = perfil;
+    const web = perfil.gestiona_web;          // directores y dueña de la agenda web
+    $$('[data-web]').forEach(el => { el.hidden = !web; });
     $('#vLogin').hidden = true; $('#vApp').hidden = false;
-    $('#hello').textContent = `Agenda de ${fechaLarga(new Date())}`;
+    $('#hello').textContent = web ? `Agenda de ${fechaLarga(new Date())}` : `Hola, ${perfil.nombre.split(' ')[0]}`;
     $('#nFecha').value = iso(inicioDia(1));
     $('#bFecha').value = iso(inicioDia(1));
-    await cargar();
+    if (web) await cargar();
+    else $('[data-tab=boxes]').click();
   };
 
   $('#fLogin').addEventListener('submit', async e => {
@@ -91,6 +96,7 @@
 
   /* ── Citas ── */
   const cargar = async () => {
+    if (!window.PSperfil?.gestiona_web) return;
     const { data, error } = await sb.from('citas').select('*')
       .gte('inicio', inicioDia(0).toISOString()).lt('inicio', inicioDia(7).toISOString())
       .order('inicio');
