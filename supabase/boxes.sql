@@ -4,7 +4,7 @@
 --   2. Un profesional no puede estar en dos reservas a la vez.
 --   3. Un paciente no puede tener dos reservas a la vez.
 --   4. Todas las sesiones duran exactamente 1 hora.
---   5. Solo dentro del horario del centro: lunes a viernes 09:00-20:00, sábado 09:00-14:00, domingo cerrado.
+--   5. Horario del centro: primera sesión 09:00; última sesión lun-vie 20:00 (cierra 21:00) y sábado 14:00 (cierra 15:00); domingo cerrado.
 -- Cualquier box sirve para cualquier paciente (adultos o niños).
 
 create extension if not exists btree_gist with schema extensions;
@@ -66,7 +66,7 @@ begin
   select activo into v_activo from public.boxes where id = new.box_id;
   if not v_activo then raise exception 'BOX_INACTIVO'; end if;
   if dow = 7 then raise exception 'CENTRO_CERRADO'; end if;
-  cierre := case when dow = 6 then time '14:00' else time '20:00' end;
+  cierre := case when dow = 6 then time '15:00' else time '21:00' end;
   if a::time < time '09:00' or z::date <> a::date or z::time > cierre then
     raise exception 'FUERA_HORARIO_CENTRO';
   end if;

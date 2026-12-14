@@ -8,10 +8,10 @@
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const fechaLarga = d => `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
-  // Horario del centro: lunes a viernes 09:00-20:00, sábado 09:00-14:00, domingo cerrado (también en la base de datos)
+  // Horario del centro: primera sesión 09:00; última sesión lunes a viernes 20:00 y sábado 14:00; domingo cerrado (también en la base de datos)
   const DESDE = 9;
-  const cierre = f => { const d = new Date(`${f}T12:00`).getDay(); return d === 0 ? null : d === 6 ? 14 : 20; };
-  let HASTA = 20;
+  const cierre = f => { const d = new Date(`${f}T12:00`).getDay(); return d === 0 ? null : d === 6 ? 15 : 21; };
+  let HASTA = 21;
   // Todas las sesiones duran 1 hora (regla también en la base de datos: sesion_de_una_hora)
   const sb = () => window.PSsb;
 
@@ -31,7 +31,7 @@
     ['profesional_sin_choque', 'El profesional ya tiene otra sesión a esa hora.'],
     ['paciente_sin_choque', 'El paciente ya tiene otra sesión a esa hora.'],
     ['CENTRO_CERRADO', 'El centro no atiende los domingos.'],
-    ['FUERA_HORARIO_CENTRO', 'Fuera del horario del centro: lunes a viernes de 9:00 a 20:00 y sábado de 9:00 a 14:00.'],
+    ['FUERA_HORARIO_CENTRO', 'Fuera del horario del centro: las sesiones parten entre 9:00 y 20:00 de lunes a viernes, y entre 9:00 y 14:00 el sábado.'],
     ['sesion_de_una_hora', 'Las sesiones duran 1 hora.'],
     ['BOX_INACTIVO', 'Ese box está desactivado.'],
     ['reservas_box_cita_activa', 'Esta cita ya tiene un box asignado.']
@@ -169,7 +169,7 @@
     if (!boxSel) return void (msg.textContent = 'No hay boxes activos.');
     const ch = cierre(f), hi = +h.slice(0, 2) + +h.slice(3, 5) / 60;
     if (!ch) return void (msg.textContent = 'El centro no atiende los domingos.');
-    if (hi < DESDE || hi + 1 > ch) return void (msg.textContent = ch === 14 ? 'Los sábados se puede reservar entre 9:00 y 13:00 (última sesión).' : 'Se puede reservar entre 9:00 y 19:00 (última sesión).');
+    if (hi < DESDE || hi + 1 > ch) return void (msg.textContent = ch === 15 ? 'Los sábados la última sesión parte a las 14:00.' : 'De lunes a viernes la última sesión parte a las 20:00.');
 
     $('#resSave').disabled = true; msg.className = 'msg'; msg.textContent = 'Reservando…';
     try {
