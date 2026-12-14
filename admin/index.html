@@ -61,6 +61,26 @@
   dialog::backdrop{background:rgba(20,10,20,.5)}
   .dlg-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
   .dlg-b{padding:16px 20px;max-height:70vh;overflow:auto}
+  .bx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .bx-bar .grow{flex:1 1 auto}
+  .bx-scroll{overflow-x:auto}
+  .bx-grid{display:grid;min-width:520px;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .bx-h{position:sticky;top:0;background:var(--mist);font-weight:600;font-size:14px;padding:10px 8px;text-align:center;border-left:1px solid var(--line)}
+  .bx-h small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+  .bx-t{font-size:13px;color:var(--soft);padding:2px 8px;border-top:1px solid var(--line);white-space:nowrap}
+  .bx-c{border:0;border-top:1px solid var(--line);border-left:1px solid var(--line);border-radius:0;background:transparent;cursor:pointer;min-height:30px;padding:0}
+  .bx-c:hover{background:var(--mist)}
+  .bx-c.kids{background:color-mix(in srgb,var(--brass) 7%,transparent)}
+  .bx-r{margin:2px;border-radius:10px;padding:6px 8px;background:var(--plum);color:var(--on-plum);font-size:13px;line-height:1.3;cursor:pointer;border:0;text-align:left;font-family:inherit;overflow:hidden;z-index:1}
+  .bx-r b{display:block;font-size:14px}
+  .bx-r.kids{background:var(--brass);color:#fff}
+  .bx-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:10px}
+  .bx-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .cfg{margin-top:18px}
+  .cfg .row{flex-wrap:wrap}
+  .cfg form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .cfg form input[type=text]{flex:1 1 160px}
+  .boxchip{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--mist);margin-top:6px}
   .dlg-b iframe{width:100%;height:520px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:10px}
 </style>
 </head>
@@ -105,6 +125,7 @@
     <button class="tab" role="tab" data-tab="hoy" aria-selected="true">Hoy</button>
     <button class="tab" role="tab" data-tab="semana" aria-selected="false">Próximos 7 días</button>
     <button class="tab" role="tab" data-tab="nueva" aria-selected="false">Nueva cita</button>
+    <button class="tab" role="tab" data-tab="boxes" aria-selected="false">Boxes</button>
     <button class="tab" role="tab" data-tab="bloqueos" aria-selected="false">Bloquear horario</button>
     <button class="tab" role="tab" data-tab="correos" aria-selected="false">Correos</button>
   </div>
@@ -131,6 +152,34 @@
       <p class="msg" id="nMsg" role="status"></p>
       <button class="btn btn-main" type="submit">Guardar cita</button>
     </form>
+  </div>
+
+  <div data-panel="boxes" hidden>
+    <div class="card">
+      <div class="bx-bar">
+        <button class="btn btn-ghost sm" type="button" id="bxPrev" aria-label="Día anterior">‹</button>
+        <input type="date" id="bxFecha" aria-label="Día">
+        <button class="btn btn-ghost sm" type="button" id="bxNext" aria-label="Día siguiente">›</button>
+        <span class="grow"></span>
+        <button class="btn btn-main sm" type="button" id="bxNueva">Reservar box</button>
+      </div>
+      <div class="bx-scroll"><div class="bx-grid" id="bxGrid"></div></div>
+      <div class="bx-legend"><span><i style="background:var(--plum)"></i>Adultos</span><span><i style="background:var(--brass)"></i>Niños, niñas y adolescentes</span><span>Toca un espacio libre para reservarlo, o una reserva para ver el detalle.</span></div>
+    </div>
+    <div class="split cfg">
+      <div class="card">
+        <h2>Boxes</h2>
+        <div id="cfgBoxes"></div>
+        <form id="fBox" novalidate><input type="text" id="cfgBoxNombre" placeholder="Nombre del box" maxlength="60"><label class="check" style="align-items:center"><input type="checkbox" id="cfgBoxNinos">Solo niños</label><button class="btn btn-ghost sm" type="submit">Agregar</button></form>
+        <p class="msg err" id="cfgBoxMsg"></p>
+      </div>
+      <div class="card">
+        <h2>Profesionales</h2>
+        <div id="cfgProfs"></div>
+        <form id="fProf" novalidate><input type="text" id="cfgProfNombre" placeholder="Nombre y apellido" maxlength="120"><button class="btn btn-ghost sm" type="submit">Agregar</button></form>
+        <p class="msg err" id="cfgProfMsg"></p>
+      </div>
+    </div>
   </div>
 
   <div data-panel="bloqueos" hidden>
@@ -176,6 +225,38 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="../config.js"></script>
+<dialog id="dlgBox">
+  <form id="fRes" novalidate>
+    <div class="dlg-h"><b id="resT">Reservar box</b><button class="btn btn-ghost sm" type="button" id="resClose">Cerrar</button></div>
+    <div class="dlg-b stack">
+      <label class="field"><span>Profesional</span><select id="resProf"></select></label>
+      <label class="field"><span>Paciente</span><input type="text" id="resPac" list="resPacList" autocomplete="off" placeholder="Escribe el nombre"><datalist id="resPacList"></datalist></label>
+      <div class="grid2" id="resNuevo">
+        <label class="field"><span>Teléfono (opcional)</span><input type="tel" id="resTel"></label>
+        <label class="field"><span>Correo (opcional)</span><input type="email" id="resCorreo"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="resNino">Es niño, niña o adolescente (usa el box de niños)</label>
+      <div class="grid3">
+        <label class="field"><span>Fecha</span><input type="date" id="resFecha"></label>
+        <label class="field"><span>Hora</span><input type="time" id="resHora" step="900"></label>
+        <label class="field"><span>Duración</span><select id="resDur"><option value="45">45 min</option><option value="60" selected>60 min</option><option value="90">90 min</option></select></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>Box</span><select id="resBox"></select></label>
+        <label class="field"><span>Repetir</span><select id="resRep"><option value="1">Solo esta vez</option><option value="4">4 semanas</option><option value="8">8 semanas</option><option value="12">12 semanas</option></select></label>
+      </div>
+      <p class="msg" id="resMsg" role="status"></p>
+      <button class="btn btn-main" type="submit" id="resSave">Reservar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgVer">
+  <div class="dlg-h"><b>Reserva de box</b><button class="btn btn-ghost sm" type="button" id="verClose">Cerrar</button></div>
+  <div class="dlg-b" id="verB"></div>
+</dialog>
+
 <script src="admin.js"></script>
+<script src="boxes.js"></script>
 </body>
 </html>

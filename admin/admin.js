@@ -17,6 +17,9 @@
   const telWa = t => { let n = String(t).replace(/\D/g, ''); if (n.length === 9 && n[0] === '9') n = '56' + n; return n; };
 
   let citas = [];
+  let boxPorCita = {};
+  window.PSsb = sb;
+  window.PSadmin = { recargar: () => cargar(), citas: () => citas };
 
   /* ── Tema ── */
   const root = document.documentElement;
@@ -83,6 +86,7 @@
     $$('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
     $$('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== t.dataset.tab; });
     if (t.dataset.tab === 'bloqueos') cargarBloqueos();
+    if (t.dataset.tab === 'boxes') window.PSBoxes.mostrar();
   }));
 
   /* ── Citas ── */
@@ -92,6 +96,12 @@
       .order('inicio');
     if (error) { $('#listHoy').innerHTML = '<p class="err">No se pudieron cargar las citas. Revisa tu conexión y aprieta Actualizar.</p>'; return; }
     citas = data;
+    boxPorCita = {};
+    const ids = citas.filter(c => c.modo === 'Presencial').map(c => c.id);
+    if (ids.length) {
+      const { data: rb } = await sb.from('reservas_box').select('cita_id, boxes(nombre)').eq('estado', 'activa').in('cita_id', ids);
+      (rb || []).forEach(r => { boxPorCita[r.cita_id] = r.boxes?.nombre; });
+    }
     render();
   };
 
@@ -106,6 +116,9 @@
         <div class="m"><a href="tel:${esc(c.telefono)}">${esc(c.telefono)}</a> &nbsp; <a href="mailto:${esc(c.correo)}">${esc(c.correo)}</a></div>
         ${c.recordatorio_enviado_at ? '<div class="m">Recordatorio enviado</div>' : ''}
         ${c.comentario ? `<div class="c">${esc(c.comentario)}</div>` : ''}
+        ${c.modo === 'Presencial' && c.estado !== 'cancelada'
+          ? (boxPorCita[c.id] ? `<span class="boxchip">${esc(boxPorCita[c.id])}</span>` : `<button class="btn btn-ghost sm" type="button" data-asignar="${c.id}" style="margin-top:8px">Asignar box</button>`)
+          : ''}
       </div>
       <div class="acts">
         <a class="btn btn-ghost sm" target="_blank" rel="noopener" href="https://wa.me/${telWa(c.telefono)}?text=${encodeURIComponent(recordatorio)}">WhatsApp</a>
@@ -151,9 +164,15 @@
     await cargar();
   });
 
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-asignar]'); if (!b) return;
+    const c = citas.find(x => x.id === b.dataset.asignar);
+    if (c) window.PSBoxes.asignar(c);
+  });
+
   const alertar = t => { $('#dlgT').textContent = 'Aviso'; $('#dlgB').innerHTML = `<p>${esc(t)}</p>`; $('#dlg').showModal(); };
   $('#dlgClose').addEventListener('click', () => $('#dlg').close());
-  $('#refresh').addEventListener('click', () => { cargar(); if (!$('[data-panel=bloqueos]').hidden) cargarBloqueos(); });
+  $('#refresh').addEventListener('click', () => { cargar(); if (!$('[data-panel=bloqueos]').hidden) cargarBloqueos(); if (!$('[data-panel=boxes]').hidden) window.PSBoxes.mostrar(); });
   setInterval(() => { if (!document.hidden && !$('#vApp').hidden) cargar(); }, 60000);
 
   /* ── Nueva cita manual ── */
