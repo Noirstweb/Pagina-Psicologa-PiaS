@@ -78,10 +78,14 @@ declare
   h int := extract(hour from l);
   dow int := extract(isodow from l);
 begin
+  -- Presencial (horario del centro): lun-vie 09:00-20:00 y sábado 09:00-14:00 (hora de inicio)
+  -- Online: lun-vie 09:00-20:00, sin sábados
   if extract(minute from l) <> 0 then return 'HORA_INVALIDA'; end if;
-  if dow > 5 then return 'DIA_SIN_ATENCION'; end if;                      -- lunes a viernes
-  if p_modo = 'Presencial' and (h < 9 or h > 18) then return 'FUERA_DE_HORARIO'; end if;
-  if p_modo = 'Online' and (h < 9 or h > 20) then return 'FUERA_DE_HORARIO'; end if;
+  if dow = 7 then return 'DIA_SIN_ATENCION'; end if;
+  if dow = 6 and p_modo <> 'Presencial' then return 'DIA_SIN_ATENCION'; end if;
+  if h < 9 then return 'FUERA_DE_HORARIO'; end if;
+  if dow = 6 and h > 14 then return 'FUERA_DE_HORARIO'; end if;
+  if dow < 6 and h > 20 then return 'FUERA_DE_HORARIO'; end if;
   if exists (select 1 from public.bloqueos b
              where b.inicio < p_inicio + interval '1 hour' and b.fin > p_inicio) then
     return 'HORA_BLOQUEADA';

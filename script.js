@@ -1,10 +1,15 @@
 {
   const CFG = window.PS_CONFIG || {};
-  const HORARIOS = {
-    Presencial: { desde: 9, hasta: 19 },   // última hora de inicio 18:00
-    Online:     { desde: 9, hasta: 21 }    // última hora de inicio 20:00
+  // Horas de inicio posibles (la base de datos aplica las mismas reglas)
+  //   Presencial (horario del centro): lunes a viernes 09:00-20:00, sábado 09:00-14:00
+  //   Online: lunes a viernes 09:00-20:00, sin sábados
+  const rangoDe = (modo, dia) => {
+    const d = dia.getDay();
+    if (d === 0) return null;
+    if (d === 6) return modo === 'Presencial' ? { desde: 9, ultima: 14 } : null;
+    return { desde: 9, ultima: 20 };
   };
-  const DIAS_ATENCION = [1, 2, 3, 4, 5];   // lunes a viernes
+  const DIAS_ATENCION = [1, 2, 3, 4, 5, 6];   // lunes a sábado (sábado solo presencial)
   const DIAS_VISIBLES = 15;
 
   const $ = s => document.querySelector(s);
@@ -45,10 +50,11 @@
   };
 
   const horasDe = (modo, dia) => {
-    const { desde, hasta } = HORARIOS[modo];
+    const r = rangoDe(modo, dia);
+    if (!r) return [];
     const limite = Date.now() + 2 * 3600e3;
     const out = [];
-    for (let h = desde; h < hasta; h++) {
+    for (let h = r.desde; h <= r.ultima; h++) {
       const t = new Date(dia); t.setHours(h);
       const hh = `${String(h).padStart(2, '0')}:00`;
       if (+t > limite && !state.ocupadas.has(`${iso(dia)} ${hh}`)) out.push(hh);
