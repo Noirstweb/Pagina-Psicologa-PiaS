@@ -4,14 +4,14 @@
 --   2. Un profesional no puede estar en dos reservas a la vez.
 --   3. Un paciente no puede tener dos reservas a la vez.
 --   4. Todas las sesiones duran exactamente 1 hora.
---   5. Niños, niñas y adolescentes solo usan boxes "solo niños", y esos boxes son exclusivos para ellos.
+--   5. Solo dentro del horario del centro: lunes a viernes 09:00-20:00, sábado 09:00-14:00, domingo cerrado.
+-- Cualquier box sirve para cualquier paciente (adultos o niños).
 
 create extension if not exists btree_gist with schema extensions;
 
 create table public.boxes (
   id serial primary key,
   nombre text not null unique check (char_length(nombre) between 1 and 60),
-  solo_ninos boolean not null default false,
   activo boolean not null default true,
   orden int not null default 0
 );
@@ -52,23 +52,30 @@ create table public.reservas_box (
 create index reservas_box_horario_idx on public.reservas_box using gist (horario);
 create unique index reservas_box_cita_activa on public.reservas_box (cita_id) where estado = 'activa' and cita_id is not null;
 
--- Regla del box de niños
-create or replace function public.validar_box_paciente()
+-- Box activo y horario del centro
+create or replace function public.validar_reserva_box()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare v_nino boolean; v_solo boolean; v_activo boolean;
+declare
+  v_activo boolean;
+  a timestamp := lower(new.horario) at time zone 'America/Santiago';
+  z timestamp := upper(new.horario) at time zone 'America/Santiago';
+  dow int := extract(isodow from a);
+  cierre time;
 begin
   if new.estado <> 'activa' then return new; end if;
-  select es_nino into v_nino from public.pacientes where id = new.paciente_id;
-  select solo_ninos, activo into v_solo, v_activo from public.boxes where id = new.box_id;
+  select activo into v_activo from public.boxes where id = new.box_id;
   if not v_activo then raise exception 'BOX_INACTIVO'; end if;
-  if v_nino and not v_solo then raise exception 'NINO_REQUIERE_BOX_NINOS'; end if;
-  if not v_nino and v_solo then raise exception 'BOX_EXCLUSIVO_NINOS'; end if;
+  if dow = 7 then raise exception 'CENTRO_CERRADO'; end if;
+  cierre := case when dow = 6 then time '14:00' else time '20:00' end;
+  if a::time < time '09:00' or z::date <> a::date or z::time > cierre then
+    raise exception 'FUERA_HORARIO_CENTRO';
+  end if;
   return new;
 end $$;
 
-create trigger reservas_box_regla_ninos
+create trigger reservas_box_validar
   before insert or update on public.reservas_box
-  for each row execute function public.validar_box_paciente();
+  for each row execute function public.validar_reserva_box();
 
 -- Si se cancela la cita web, se libera su box
 create or replace function public.liberar_box_de_cita()
@@ -96,12 +103,12 @@ create policy "admin pacientes" on public.pacientes for all to authenticated usi
 create policy "admin reservas_box" on public.reservas_box for all to authenticated using (public.es_admin()) with check (public.es_admin());
 
 revoke all on public.boxes, public.profesionales, public.pacientes, public.reservas_box from anon;
-revoke execute on function public.validar_box_paciente() from public, anon, authenticated;
+revoke execute on function public.validar_reserva_box() from public, anon, authenticated;
 revoke execute on function public.liberar_box_de_cita() from public, anon, authenticated;
 
 -- Datos iniciales (editables desde el panel)
-insert into public.boxes (nombre, solo_ninos, orden) values
-  ('Box 1', false, 1),
-  ('Box 2 (niños)', true, 2),
-  ('Box 3', false, 3);
+insert into public.boxes (nombre, orden) values
+  ('Box 1', 1),
+  ('Box 2', 2),
+  ('Box 3', 3);
 insert into public.profesionales (nombre, correo) values ('Pía Santana Estay', 'pia@noirstweb.com');

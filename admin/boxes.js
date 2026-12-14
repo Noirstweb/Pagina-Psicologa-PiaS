@@ -1,4 +1,4 @@
-/* Boxes: grilla diaria, reservas sin choques y box exclusivo de niños.
+/* Boxes: grilla diaria y reservas sin choques, dentro del horario del centro.
    Las reglas viven en la base de datos (reservas_box); aquí solo se muestran y se explican los rechazos. */
 {
   const $ = s => document.querySelector(s);
@@ -8,7 +8,10 @@
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const fechaLarga = d => `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
-  const DESDE = 8, HASTA = 21;            // grilla de 08:00 a 21:00
+  // Horario del centro: lunes a viernes 09:00-20:00, sábado 09:00-14:00, domingo cerrado (también en la base de datos)
+  const DESDE = 9;
+  const cierre = f => { const d = new Date(`${f}T12:00`).getDay(); return d === 0 ? null : d === 6 ? 14 : 20; };
+  let HASTA = 20;
   // Todas las sesiones duran 1 hora (regla también en la base de datos: sesion_de_una_hora)
   const sb = () => window.PSsb;
 
@@ -27,8 +30,8 @@
     ['box_sin_choque', 'Ese box ya está ocupado a esa hora.'],
     ['profesional_sin_choque', 'El profesional ya tiene otra sesión a esa hora.'],
     ['paciente_sin_choque', 'El paciente ya tiene otra sesión a esa hora.'],
-    ['NINO_REQUIERE_BOX_NINOS', 'Niños, niñas y adolescentes solo pueden usar el box de niños.'],
-    ['BOX_EXCLUSIVO_NINOS', 'Ese box es exclusivo para niños, niñas y adolescentes.'],
+    ['CENTRO_CERRADO', 'El centro no atiende los domingos.'],
+    ['FUERA_HORARIO_CENTRO', 'Fuera del horario del centro: lunes a viernes de 9:00 a 20:00 y sábado de 9:00 a 14:00.'],
     ['sesion_de_una_hora', 'Las sesiones duran 1 hora.'],
     ['BOX_INACTIVO', 'Ese box está desactivado.'],
     ['reservas_box_cita_activa', 'Esta cita ya tiene un box asignado.']
@@ -40,7 +43,7 @@
     const [b, p, pa] = await Promise.all([
       sb().from('boxes').select('*').order('orden').order('nombre'),
       sb().from('profesionales').select('*').order('nombre'),
-      sb().from('pacientes').select('id,nombre,telefono,correo,es_nino').order('nombre').limit(1000)
+      sb().from('pacientes').select('id,nombre,telefono,correo').order('nombre').limit(1000)
     ]);
     todosBoxes = b.data || [];
     boxes = todosBoxes.filter(x => x.activo);
@@ -51,7 +54,7 @@
   const cargarDia = async () => {
     const a = new Date(`${fecha}T00:00`), z = new Date(a); z.setDate(z.getDate() + 1);
     const { data, error } = await sb().from('reservas_box')
-      .select('id, horario, estado, serie_id, cita_id, nota, box_id, boxes(nombre, solo_ninos), profesionales(nombre), pacientes(nombre, es_nino, telefono)')
+      .select('id, horario, estado, serie_id, cita_id, nota, box_id, boxes(nombre), profesionales(nombre), pacientes(nombre, telefono)')
       .eq('estado', 'activa').filter('horario', 'ov', rango(a, z));
     if (error) { $('#bxGrid').innerHTML = '<p class="err" style="padding:14px">No se pudieron cargar las reservas. Aprieta Actualizar.</p>'; return false; }
     reservas = (data || []).map(r => { const [ini, fin] = parseRango(r.horario); return { ...r, ini, fin }; });
@@ -63,19 +66,22 @@
 
   const renderGrid = () => {
     const g = $('#bxGrid');
+    const c = cierre(fecha);
+    if (!c) { g.style.gridTemplateColumns = '1fr'; g.style.gridTemplateRows = 'auto'; g.innerHTML = '<p class="empty" style="padding:14px">El centro está cerrado los domingos.</p>'; return; }
+    HASTA = c;
     if (!boxes.length) { g.innerHTML = '<p class="empty" style="padding:14px">Agrega un box más abajo para empezar.</p>'; g.style.gridTemplateColumns = '1fr'; return; }
     g.style.gridTemplateColumns = `64px repeat(${boxes.length}, minmax(130px, 1fr))`;
     g.style.gridTemplateRows = `auto repeat(${(HASTA - DESDE) * 4}, 15px)`;
     let h = '<div class="bx-h" style="grid-column:1;border-left:0"></div>';
     boxes.forEach((b, j) => {
-      h += `<div class="bx-h" style="grid-column:${j + 2};grid-row:1">${esc(b.nombre)}${b.solo_ninos ? '<small>Solo niños</small>' : ''}</div>`;
+      h += `<div class="bx-h" style="grid-column:${j + 2};grid-row:1">${esc(b.nombre)}</div>`;
     });
     for (let i = 0; i < (HASTA - DESDE) * 2; i++) {
       const hh = `${String(DESDE + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`;
       const r = 2 + i * 2;
       h += `<div class="bx-t" style="grid-column:1;grid-row:${r}/span 2">${hh}</div>`;
       boxes.forEach((b, j) => {
-        h += `<button type="button" class="bx-c${b.solo_ninos ? ' kids' : ''}" style="grid-column:${j + 2};grid-row:${r}/span 2" data-box="${b.id}" data-h="${hh}" aria-label="Reservar ${esc(b.nombre)} a las ${hh}"></button>`;
+        h += `<button type="button" class="bx-c" style="grid-column:${j + 2};grid-row:${r}/span 2" data-box="${b.id}" data-h="${hh}" aria-label="Reservar ${esc(b.nombre)} a las ${hh}"></button>`;
       });
     }
     reservas.forEach(r => {
@@ -83,16 +89,15 @@
       if (j < 0 || !r.ini) return;
       const a = Math.max(2, fila(r.ini)), z = Math.min(2 + (HASTA - DESDE) * 4, fila(r.fin));
       if (z <= a) return;
-      h += `<button type="button" class="bx-r${r.pacientes?.es_nino ? ' kids' : ''}" style="grid-column:${j + 2};grid-row:${a}/${z}" data-res="${r.id}">
+      h += `<button type="button" class="bx-r" style="grid-column:${j + 2};grid-row:${a}/${z}" data-res="${r.id}">
         <b>${hhmm(r.ini)} a ${hhmm(r.fin)}</b>${esc(r.pacientes?.nombre)}<br>${esc(r.profesionales?.nombre)}</button>`;
     });
     g.innerHTML = h;
   };
 
   const renderCfg = () => {
-    $('#cfgBoxes').innerHTML = todosBoxes.map(b => `<div class="row"><div><b>${esc(b.nombre)}</b><div class="note">${b.solo_ninos ? 'Solo niños, niñas y adolescentes' : 'Adultos'}${b.activo ? '' : ', desactivado'}</div></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost sm" type="button" data-bninos="${b.id}">${b.solo_ninos ? 'Pasar a adultos' : 'Pasar a niños'}</button>
-      <button class="btn btn-ghost sm" type="button" data-bact="${b.id}">${b.activo ? 'Desactivar' : 'Activar'}</button></div></div>`).join('') || '<p class="empty">Aún no hay boxes.</p>';
+    $('#cfgBoxes').innerHTML = todosBoxes.map(b => `<div class="row"><div><b>${esc(b.nombre)}</b>${b.activo ? '' : '<div class="note">Desactivado</div>'}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost sm" type="button" data-bact="${b.id}">${b.activo ? 'Desactivar' : 'Activar'}</button></div></div>`).join('') || '<p class="empty">Aún no hay boxes.</p>';
     $('#cfgProfs').innerHTML = profs.map(p => `<div class="row"><div><b>${esc(p.nombre)}</b>${p.activo ? '' : '<div class="note">Desactivado</div>'}</div>
       <button class="btn btn-ghost sm" type="button" data-pact="${p.id}">${p.activo ? 'Desactivar' : 'Activar'}</button></div>`).join('') || '<p class="empty">Aún no hay profesionales.</p>';
   };
@@ -108,19 +113,15 @@
   const pacientePorNombre = n => pacientes.find(p => p.nombre.trim().toLowerCase() === n.trim().toLowerCase());
 
   const opcionesBox = (preferido) => {
-    const nino = $('#resNino').checked;
-    const compatibles = boxes.filter(b => b.solo_ninos === nino);
-    $('#resBox').innerHTML = (compatibles.length > 1 ? '<option value="auto">Asignar el primero libre</option>' : '') +
-      compatibles.map(b => `<option value="${b.id}">${esc(b.nombre)}</option>`).join('') ||
-      `<option value="">No hay box ${nino ? 'de niños' : 'para adultos'} activo</option>`;
-    if (preferido && compatibles.some(b => b.id === preferido)) $('#resBox').value = String(preferido);
+    $('#resBox').innerHTML = (boxes.length > 1 ? '<option value="auto">Asignar el primero libre</option>' : '') +
+      boxes.map(b => `<option value="${b.id}">${esc(b.nombre)}</option>`).join('') ||
+      '<option value="">No hay boxes activos</option>';
+    if (preferido && boxes.some(b => b.id === preferido)) $('#resBox').value = String(preferido);
   };
 
   const sincronizarPaciente = () => {
     const p = pacientePorNombre($('#resPac').value);
     $('#resNuevo').hidden = !!p;
-    if (p) $('#resNino').checked = p.es_nino;
-    opcionesBox(+$('#resBox').value || null);
   };
 
   const abrir = ({ fecha: f, hora, boxId, cita } = {}) => {
@@ -135,14 +136,11 @@
       const d = new Date(cita.inicio);
       $('#resPac').value = cita.nombre; $('#resTel').value = cita.telefono || ''; $('#resCorreo').value = cita.correo || '';
       $('#resFecha').value = iso(d); $('#resHora').value = hhmm(d);
-      const p = pacientePorNombre(cita.nombre);
-      $('#resNuevo').hidden = !!p;
-      $('#resNino').checked = p ? p.es_nino : cita.para !== 'Adulto';
+      $('#resNuevo').hidden = !!pacientePorNombre(cita.nombre);
     } else {
       $('#resPac').value = ''; $('#resTel').value = ''; $('#resCorreo').value = '';
       $('#resFecha').value = f || fecha; $('#resHora').value = hora || '10:00';
       $('#resNuevo').hidden = false;
-      $('#resNino').checked = !!boxes.find(b => b.id === boxId)?.solo_ninos;
     }
     opcionesBox(boxId);
     $('#dlgBox').showModal();
@@ -150,18 +148,10 @@
 
   const obtenerPaciente = async () => {
     const nombre = $('#resPac').value.trim();
-    const nino = $('#resNino').checked;
-    let p = pacientePorNombre(nombre);
-    if (p) {
-      if (p.es_nino !== nino) {
-        const { error } = await sb().from('pacientes').update({ es_nino: nino }).eq('id', p.id);
-        if (error) throw new Error('No se pudo actualizar al paciente.');
-        p.es_nino = nino;
-      }
-      return p;
-    }
+    const p = pacientePorNombre(nombre);
+    if (p) return p;
     const { data, error } = await sb().from('pacientes').insert({
-      nombre, es_nino: nino, telefono: $('#resTel').value.trim() || null, correo: $('#resCorreo').value.trim().toLowerCase() || null
+      nombre, telefono: $('#resTel').value.trim() || null, correo: $('#resCorreo').value.trim().toLowerCase() || null
     }).select().single();
     if (error) throw new Error('No se pudo crear al paciente.');
     pacientes.push(data);
@@ -176,13 +166,15 @@
     if (!prof) return void (msg.textContent = 'Elige un profesional.');
     if ($('#resPac').value.trim().length < 2) return void (msg.textContent = 'Escribe el nombre del paciente.');
     if (!f || !h) return void (msg.textContent = 'Indica fecha y hora.');
-    if (!boxSel) return void (msg.textContent = 'No hay un box compatible activo.');
+    if (!boxSel) return void (msg.textContent = 'No hay boxes activos.');
+    const ch = cierre(f), hi = +h.slice(0, 2) + +h.slice(3, 5) / 60;
+    if (!ch) return void (msg.textContent = 'El centro no atiende los domingos.');
+    if (hi < DESDE || hi + 1 > ch) return void (msg.textContent = ch === 14 ? 'Los sábados se puede reservar entre 9:00 y 13:00 (última sesión).' : 'Se puede reservar entre 9:00 y 19:00 (última sesión).');
 
     $('#resSave').disabled = true; msg.className = 'msg'; msg.textContent = 'Reservando…';
     try {
       const pac = await obtenerPaciente();
-      const nino = pac.es_nino;
-      const candidatos = boxSel === 'auto' ? boxes.filter(b => b.solo_ninos === nino).map(b => b.id) : [+boxSel];
+      const candidatos = boxSel === 'auto' ? boxes.map(b => b.id) : [+boxSel];
       const serie = rep > 1 ? crypto.randomUUID() : null;
       const ok = [], fallas = [];
       for (let k = 0; k < rep; k++) {
@@ -199,7 +191,7 @@
           if (!(error.message || '').includes('box_sin_choque')) break;    // otro problema: no sirve probar otro box
         }
         if (guardada) ok.push(`${fechaLarga(ini)}, ${guardada}`);
-        else fallas.push(`${fechaLarga(ini)} a las ${hhmm(ini)}: ${candidatos.length > 1 && motivo.startsWith('Ese box') ? 'no queda ningún box compatible libre.' : motivo}`);
+        else fallas.push(`${fechaLarga(ini)} a las ${hhmm(ini)}: ${candidatos.length > 1 && motivo.startsWith('Ese box') ? 'no queda ningún box libre.' : motivo}`);
       }
       if (!fallas.length) {
         $('#dlgBox').close();
@@ -219,13 +211,12 @@
   });
 
   $('#resPac').addEventListener('input', sincronizarPaciente);
-  $('#resNino').addEventListener('change', () => opcionesBox(null));
   $('#resClose').addEventListener('click', () => $('#dlgBox').close());
 
   /* ── Ver y cancelar ── */
   const ver = r => {
     $('#verB').innerHTML = `
-      <p><b>${esc(r.pacientes?.nombre)}</b>${r.pacientes?.es_nino ? ' <span class="chip e-asistio">Niño, niña o adolescente</span>' : ''}<br>
+      <p><b>${esc(r.pacientes?.nombre)}</b><br>
       <span class="note">${esc(r.pacientes?.telefono || '')}</span></p>
       <p>${esc(r.profesionales?.nombre)}<br>${esc(r.boxes?.nombre)}, ${fechaLarga(r.ini)} de ${hhmm(r.ini)} a ${hhmm(r.fin)}</p>
       ${r.cita_id ? '<p class="note">Reservada desde la agenda web.</p>' : ''}
@@ -271,11 +262,10 @@
 
   /* ── Configuración ── */
   $('#cfgBoxes').addEventListener('click', async e => {
-    const n = e.target.closest('[data-bninos]'), a = e.target.closest('[data-bact]');
-    const id = +(n?.dataset.bninos || a?.dataset.bact); if (!id) return;
+    const a = e.target.closest('[data-bact]');
+    const id = +a?.dataset.bact; if (!id) return;
     const b = todosBoxes.find(x => x.id === id);
-    const cambio = n ? { solo_ninos: !b.solo_ninos } : { activo: !b.activo };
-    const { error } = await sb().from('boxes').update(cambio).eq('id', id);
+    const { error } = await sb().from('boxes').update({ activo: !b.activo }).eq('id', id);
     $('#cfgBoxMsg').textContent = error ? 'No se pudo cambiar el box.' : '';
     refrescar();
   });
@@ -283,9 +273,9 @@
     e.preventDefault();
     const nombre = $('#cfgBoxNombre').value.trim();
     if (!nombre) return void ($('#cfgBoxMsg').textContent = 'Escribe el nombre del box.');
-    const { error } = await sb().from('boxes').insert({ nombre, solo_ninos: $('#cfgBoxNinos').checked, orden: todosBoxes.length + 1 });
+    const { error } = await sb().from('boxes').insert({ nombre, orden: todosBoxes.length + 1 });
     $('#cfgBoxMsg').textContent = error ? (error.code === '23505' ? 'Ya existe un box con ese nombre.' : 'No se pudo agregar el box.') : '';
-    if (!error) { $('#cfgBoxNombre').value = ''; $('#cfgBoxNinos').checked = false; refrescar(); }
+    if (!error) { $('#cfgBoxNombre').value = ''; refrescar(); }
   });
   $('#cfgProfs').addEventListener('click', async e => {
     const a = e.target.closest('[data-pact]'); if (!a) return;

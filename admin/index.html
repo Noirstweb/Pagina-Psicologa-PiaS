@@ -70,10 +70,8 @@
   .bx-t{font-size:13px;color:var(--soft);padding:2px 8px;border-top:1px solid var(--line);white-space:nowrap}
   .bx-c{border:0;border-top:1px solid var(--line);border-left:1px solid var(--line);border-radius:0;background:transparent;cursor:pointer;min-height:30px;padding:0}
   .bx-c:hover{background:var(--mist)}
-  .bx-c.kids{background:color-mix(in srgb,var(--brass) 7%,transparent)}
   .bx-r{margin:2px;border-radius:10px;padding:6px 8px;background:var(--plum);color:var(--on-plum);font-size:13px;line-height:1.3;cursor:pointer;border:0;text-align:left;font-family:inherit;overflow:hidden;z-index:1}
   .bx-r b{display:block;font-size:14px}
-  .bx-r.kids{background:var(--brass);color:#fff}
   .bx-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft);margin-top:10px}
   .bx-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
   .cfg{margin-top:18px}
@@ -164,13 +162,13 @@
         <button class="btn btn-main sm" type="button" id="bxNueva">Reservar box</button>
       </div>
       <div class="bx-scroll"><div class="bx-grid" id="bxGrid"></div></div>
-      <div class="bx-legend"><span><i style="background:var(--plum)"></i>Adultos</span><span><i style="background:var(--brass)"></i>Niños, niñas y adolescentes</span><span>Toca un espacio libre para reservarlo, o una reserva para ver el detalle.</span></div>
+      <div class="bx-legend"><span>Horario del centro: lunes a viernes de 9:00 a 20:00, sábado de 9:00 a 14:00. Toca un espacio libre para reservarlo, o una reserva para ver el detalle.</span></div>
     </div>
     <div class="split cfg">
       <div class="card">
         <h2>Boxes</h2>
         <div id="cfgBoxes"></div>
-        <form id="fBox" novalidate><input type="text" id="cfgBoxNombre" placeholder="Nombre del box" maxlength="60"><label class="check" style="align-items:center"><input type="checkbox" id="cfgBoxNinos">Solo niños</label><button class="btn btn-ghost sm" type="submit">Agregar</button></form>
+        <form id="fBox" novalidate><input type="text" id="cfgBoxNombre" placeholder="Nombre del box" maxlength="60"><button class="btn btn-ghost sm" type="submit">Agregar</button></form>
         <p class="msg err" id="cfgBoxMsg"></p>
       </div>
       <div class="card">
@@ -235,7 +233,6 @@
         <label class="field"><span>Teléfono (opcional)</span><input type="tel" id="resTel"></label>
         <label class="field"><span>Correo (opcional)</span><input type="email" id="resCorreo"></label>
       </div>
-      <label class="check"><input type="checkbox" id="resNino">Es niño, niña o adolescente (usa el box de niños)</label>
       <div class="grid3">
         <label class="field"><span>Fecha</span><input type="date" id="resFecha"></label>
         <label class="field"><span>Hora</span><input type="time" id="resHora" step="900"></label>
