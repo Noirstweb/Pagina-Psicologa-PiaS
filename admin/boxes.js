@@ -9,6 +9,7 @@
   const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const fechaLarga = d => `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
   const DESDE = 8, HASTA = 21;            // grilla de 08:00 a 21:00
+  // Todas las sesiones duran 1 hora (regla también en la base de datos: sesion_de_una_hora)
   const sb = () => window.PSsb;
 
   let boxes = [], todosBoxes = [], profs = [], pacientes = [], reservas = [];
@@ -28,6 +29,7 @@
     ['paciente_sin_choque', 'El paciente ya tiene otra sesión a esa hora.'],
     ['NINO_REQUIERE_BOX_NINOS', 'Niños, niñas y adolescentes solo pueden usar el box de niños.'],
     ['BOX_EXCLUSIVO_NINOS', 'Ese box es exclusivo para niños, niñas y adolescentes.'],
+    ['sesion_de_una_hora', 'Las sesiones duran 1 hora.'],
     ['BOX_INACTIVO', 'Ese box está desactivado.'],
     ['reservas_box_cita_activa', 'Esta cita ya tiene un box asignado.']
   ];
@@ -129,7 +131,6 @@
     $('#resT').textContent = cita ? 'Asignar box a la cita' : 'Reservar box';
     $('#resMsg').textContent = ''; $('#resMsg').className = 'msg';
     $('#resRep').value = '1'; $('#resRep').disabled = !!cita;
-    $('#resDur').value = '60';
     if (cita) {
       const d = new Date(cita.inicio);
       $('#resPac').value = cita.nombre; $('#resTel').value = cita.telefono || ''; $('#resCorreo').value = cita.correo || '';
@@ -171,7 +172,7 @@
     e.preventDefault();
     const msg = $('#resMsg'); msg.className = 'msg err';
     const prof = $('#resProf').value, f = $('#resFecha').value, h = $('#resHora').value;
-    const dur = +$('#resDur').value, rep = +$('#resRep').value, boxSel = $('#resBox').value;
+    const dur = 60, rep = +$('#resRep').value, boxSel = $('#resBox').value;
     if (!prof) return void (msg.textContent = 'Elige un profesional.');
     if ($('#resPac').value.trim().length < 2) return void (msg.textContent = 'Escribe el nombre del paciente.');
     if (!f || !h) return void (msg.textContent = 'Indica fecha y hora.');

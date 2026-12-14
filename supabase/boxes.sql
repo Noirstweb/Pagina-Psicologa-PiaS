@@ -3,7 +3,8 @@
 --   1. Un box no puede tener dos reservas que se crucen.
 --   2. Un profesional no puede estar en dos reservas a la vez.
 --   3. Un paciente no puede tener dos reservas a la vez.
---   4. Niños, niñas y adolescentes solo usan boxes "solo niños", y esos boxes son exclusivos para ellos.
+--   4. Todas las sesiones duran exactamente 1 hora.
+--   5. Niños, niñas y adolescentes solo usan boxes "solo niños", y esos boxes son exclusivos para ellos.
 
 create extension if not exists btree_gist with schema extensions;
 
@@ -38,11 +39,12 @@ create table public.reservas_box (
   profesional_id uuid not null references public.profesionales(id),
   paciente_id uuid not null references public.pacientes(id),
   cita_id uuid references public.citas(id) on delete set null,
-  horario tstzrange not null check (not isempty(horario) and upper(horario) - lower(horario) <= interval '4 hours'),
+  horario tstzrange not null,
   estado text not null default 'activa' check (estado in ('activa','cancelada')),
   serie_id uuid,
   nota text check (char_length(nota) <= 300),
   created_at timestamptz not null default now(),
+  constraint sesion_de_una_hora check (not isempty(horario) and (estado = 'cancelada' or upper(horario) - lower(horario) = interval '1 hour')),
   constraint box_sin_choque exclude using gist (box_id with =, horario with &&) where (estado = 'activa'),
   constraint profesional_sin_choque exclude using gist (profesional_id with =, horario with &&) where (estado = 'activa'),
   constraint paciente_sin_choque exclude using gist (paciente_id with =, horario with &&) where (estado = 'activa')
